@@ -1,0 +1,76 @@
+<div class="home-container">
+  <!-- Hero Section estilo Letterboxd -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">Acompanhe suas músicas. Avalie álbuns. Compartilhe sua paixão.</h1>
+      <p class="hero-subtitle">O seu diário musical integrado diretamente com o catálogo global do Spotify.</p>
+
+      <form class="hero-search" (ngSubmit)="onSearchSubmit()">
+        <input
+          type="text"
+          placeholder="Procure por álbum, artista ou banda..."
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchInput($event)"
+          name="query"
+          autocomplete="off"
+        />
+        @if (searchQuery) {
+          <button type="button" class="clear-btn" (click)="clearSearch()" title="Limpar busca" aria-label="Limpar busca">✕</button>
+        }
+        <button type="submit" class="hero-btn">Explorar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Grid de Álbuns -->
+  <section class="catalog-section">
+    <div class="section-header">
+      <h2>{{ activeQuery() ? 'Resultados para: "' + activeQuery() + '"' : 'Lançamentos da Semana' }}</h2>
+      @if (isLoading()) {
+      <span class="results-count">Buscando...</span>
+      } @else {
+      <span class="results-count">{{ albums().length }} álbuns encontrados</span>
+      }
+    </div>
+
+    @if (isLoading() && albums().length === 0) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>{{ activeQuery() ? 'Buscando no Spotify...' : 'Carregando lançamentos da semana...' }}</p>
+    </div>
+    } @else if (errorMessage()) {
+    <div class="error-banner">
+      <p>{{ errorMessage() }}</p>
+    </div>
+    } @else if (albums().length === 0 && hasSearched()) {
+    <div class="empty-state">
+      <span class="empty-icon">💿</span>
+      <h3>Nenhum álbum encontrado</h3>
+      <p>Tente buscar por outro termo ou nome de artista.</p>
+    </div>
+    } @else {
+    <div class="albums-grid" [class.searching]="isLoading()">
+      @for (album of albums(); track album.spotifyAlbumId) {
+      <a [routerLink]="['/album', album.spotifyAlbumId]" class="album-card">
+        <div class="cover-wrapper">
+          <img [src]="album.coverImageUrl || 'https://via.placeholder.com/300x300/18181f/ffffff?text=Sem+Capa'"
+            [alt]="album.albumName" loading="lazy" />
+          <div class="card-overlay">
+            <span class="view-btn">Ver Detalhes ➜</span>
+          </div>
+        </div>
+        <div class="album-info">
+          <h3 class="album-name" [title]="album.albumName">{{ album.albumName }}</h3>
+          <p class="artist-name">{{ album.artistName }}</p>
+          <div class="album-meta">
+            <span>{{ album.releaseDate | slice:0:4 }}</span>
+            <span>•</span>
+            <span>{{ album.totalTracks }} faixas</span>
+          </div>
+        </div>
+      </a>
+      }
+    </div>
+    }
+  </section>
+</div>

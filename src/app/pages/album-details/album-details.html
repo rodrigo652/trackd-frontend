@@ -1,0 +1,148 @@
+<div class="details-container">
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Carregando informações do álbum...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <p>{{ errorMessage() }}</p>
+      <a routerLink="/" class="back-link">← Voltar para o início</a>
+    </div>
+  } @else if (album(); as albumData) {
+    <!-- Cabeçalho do Álbum -->
+    <section class="album-header">
+      <div class="album-cover">
+        <img [src]="albumData.coverImageUrl" [alt]="albumData.albumName" />
+      </div>
+
+      <div class="album-meta">
+        <span class="badge">Álbum</span>
+        <h1 class="album-title">{{ albumData.albumName }}</h1>
+        <h2 class="artist-name">{{ albumData.artistName }}</h2>
+
+        <div class="meta-row">
+          <span>{{ albumData.releaseDate | slice:0:4 }}</span>
+          <span>•</span>
+          <span>{{ albumData.totalTracks }} faixas</span>
+          <span>•</span>
+          <div class="rating-badge">
+            <span class="star-icon">★</span>
+            <span class="rating-value">{{ albumData.averageRating | number:'1.1-1' }}</span>
+            <span class="rating-count">({{ albumData.userReviews.length }} reviews)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <!-- Coluna da Esquerda: Tracklist -->
+      <section class="tracklist-section">
+        <h3 class="section-title">Faixas do Álbum</h3>
+        <div class="tracks-list">
+          @for (track of albumData.tracks; track track.id) {
+            <div class="track-row">
+              <span class="track-number">{{ track.track_number }}</span>
+              <div class="track-info">
+                <span class="track-name" [title]="track.name">{{ track.name }}</span>
+                @if (track.explicit) {
+                  <span class="explicit-badge">E</span>
+                }
+              </div>
+              <span class="track-duration">{{ formatDuration(track.duration_ms) }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Coluna da Direita: Avaliações e Formulário -->
+      <section class="reviews-section">
+        <!-- Formulário de Avaliação -->
+        <h3 class="section-title">Deixe sua Avaliação</h3>
+        <div class="review-box">
+
+          @if (authService.isAuthenticated()) {
+            <form (ngSubmit)="submitReview()">
+              <div class="star-picker">
+                <span class="label">Sua Nota:</span>
+                <div class="stars" (mouseleave)="clearHoverRating()">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button
+                      type="button"
+                      class="star-btn"
+                      [class.active]="(hoverRating() || userRating()) >= star"
+                      (mouseenter)="setHoverRating(star)"
+                      (click)="setRating(star)"
+                    >
+                      ★
+                    </button>
+                  }
+                </div>
+                @if (userRating() > 0) {
+                  <span class="selected-text">{{ userRating() }}/5</span>
+                }
+              </div>
+
+              <div class="input-group">
+                <textarea
+                  rows="3"
+                  placeholder="O que achou deste álbum? Escreva sua crítica..."
+                  [(ngModel)]="reviewComment"
+                  name="comment"
+                ></textarea>
+              </div>
+
+              @if (reviewFeedback(); as feedback) {
+                <div class="feedback-msg" [class.error]="feedback.type === 'error'" [class.success]="feedback.type === 'success'">
+                  {{ feedback.message }}
+                </div>
+              }
+
+              <button type="submit" class="submit-btn" [disabled]="isSubmittingReview() || userRating() === 0">
+                {{ isSubmittingReview() ? 'Enviando...' : 'Publicar Review' }}
+              </button>
+            </form>
+          } @else {
+            <div class="login-prompt">
+              <p>Quer registrar o que achou deste álbum e dar sua nota?</p>
+              <a routerLink="/login" class="prompt-btn">Entrar na sua Conta</a>
+            </div>
+          }
+        </div>
+
+        <!-- Lista de Reviews da Comunidade -->
+        <div class="community-reviews">
+          <h3 class="section-title">Reviews da Comunidade ({{ albumData.userReviews.length }})</h3>
+
+          @if (albumData.userReviews.length === 0) {
+            <div class="no-reviews">
+              <p>Nenhuma avaliação ainda. Seja o primeiro a opinar sobre este álbum!</p>
+            </div>
+          } @else {
+            <div class="reviews-list">
+              @for (rev of albumData.userReviews; track rev.id) {
+                <div class="review-card">
+                  <div class="rev-header">
+                    <div class="user-avatar">{{ rev.username | slice:0:1 | uppercase }}</div>
+                    <div class="rev-user-meta">
+                      <strong class="rev-username">{{ rev.username }}</strong>
+                      <span class="rev-date">{{ rev.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                    </div>
+                    <div class="rev-rating">
+                      @for (s of [1, 2, 3, 4, 5]; track s) {
+                        <span class="star" [class.filled]="s <= rev.rating">★</span>
+                      }
+                    </div>
+                  </div>
+                  @if (rev.comment) {
+                    <p class="rev-comment">{{ rev.comment }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

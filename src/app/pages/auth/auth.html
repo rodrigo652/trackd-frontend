@@ -1,0 +1,108 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <span class="auth-icon">🎵</span>
+      <h2>{{ isLoginMode() ? 'Bem-vindo de volta' : 'Junte-se ao Trackd' }}</h2>
+      <p>{{ isLoginMode() ? 'Acesse seu perfil e avalie suas músicas' : 'Crie sua conta para compartilhar críticas musicais' }}</p>
+    </div>
+
+    <!-- Abas Login / Cadastro -->
+    <div class="tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="isLoginMode()"
+        (click)="toggleMode(true)"
+      >
+        Entrar
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="!isLoginMode()"
+        (click)="toggleMode(false)"
+      >
+        Criar Conta
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error">{{ errorMessage() }}</div>
+    }
+
+    @if (successMessage()) {
+      <div class="alert alert-success">{{ successMessage() }}</div>
+    }
+
+    <form (ngSubmit)="onSubmit()" class="auth-form">
+      @if (isLoginMode()) {
+        <div class="form-group">
+          <label>Usuário ou E-mail</label>
+          <input
+            type="text"
+            required
+            placeholder="Seu username ou email"
+            [(ngModel)]="loginData.login"
+            name="login"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Senha</label>
+          <input
+            type="password"
+            required
+            placeholder="Sua senha"
+            [(ngModel)]="loginData.password"
+            name="password"
+          />
+        </div>
+      } @else {
+        <div class="form-group">
+          <label>Nome de Usuário</label>
+          <input
+            type="text"
+            required
+            placeholder="Ex: joaosilva"
+            [(ngModel)]="registerData.username"
+            name="username"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>E-mail</label>
+          <input
+            type="email"
+            required
+            placeholder="seu@email.com"
+            [(ngModel)]="registerData.email"
+            name="email"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Senha</label>
+          <input
+            type="password"
+            required
+            placeholder="Mínimo 6 caracteres"
+            [(ngModel)]="registerData.password"
+            name="password"
+          />
+        </div>
+      }
+
+      <button type="submit" class="submit-btn" [disabled]="isLoading()">
+        {{ isLoading() ? 'Processando...' : (isLoginMode() ? 'Entrar' : 'Cadastrar') }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      @if (isLoginMode()) {
+        <span>Ainda não tem conta? <a (click)="toggleMode(false)">Cadastre-se grátis</a></span>
+      } @else {
+        <span>Já tem uma conta? <a (click)="toggleMode(true)">Faça login</a></span>
+      }
+    </div>
+  </div>
+</div>

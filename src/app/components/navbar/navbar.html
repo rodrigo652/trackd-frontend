@@ -1,0 +1,23 @@
+<header class="navbar">
+  <div class="navbar-container">
+    <a routerLink="/" class="logo">
+      <span class="logo-icon">🎵</span>
+      <span class="logo-text">TRACK<span class="highlight">D</span></span>
+    </a>
+
+    <div class="nav-actions">
+      @if (authService.isAuthenticated()) {
+        <div class="user-profile">
+          <span class="user-greeting">Olá, <strong>{{ authService.currentUser()?.username }}</strong></span>
+          <button (click)="logout()" class="btn btn-outline">Sair</button>
+        </div>
+      } @else {
+        <div class="auth-buttons">
+          <a routerLink="/login" class="btn btn-ghost">Entrar</a>
+          <a routerLink="/register" class="btn btn-primary">Cadastrar</a>
+        </div>
+      }
+    </div>
+  </div>
+</header>
+
