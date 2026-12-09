@@ -43,3 +43,39 @@ export interface CreateReviewRequest {
   comment: string;
 }
 
+export interface UpdateReviewRequest {
+  rating: number;
+  comment: string;
+}
+
+export interface ReviewResponse {
+  id: string;
+  spotifyAlbumId: string;
+  username: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserReview {
+  id: string;
+  spotifyAlbumId: string;
+  albumName: string | null;
+  artistName: string | null;
+  coverUrl: string | null;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+}
+

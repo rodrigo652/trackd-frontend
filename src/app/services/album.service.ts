@@ -1,7 +1,16 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AlbumDetails, AlbumSummary, CreateReviewRequest, Review } from '../models/album.model';
+import {
+  AlbumDetails,
+  AlbumSummary,
+  CreateReviewRequest,
+  PageResponse,
+  Review,
+  ReviewResponse,
+  UpdateReviewRequest,
+  UserReview
+} from '../models/album.model';
 
 @Injectable({
   providedIn: 'root'
@@ -29,6 +38,22 @@ export class AlbumService {
 
   getAlbumReviews(spotifyAlbumId: string): Observable<Review[]> {
     return this.http.get<Review[]>(`${this.baseUrl}/reviews/albums/${spotifyAlbumId}`);
+  }
+
+  getUserReviews(username: string, page: number = 0, size: number = 10): Observable<PageResponse<UserReview>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this.http.get<PageResponse<UserReview>>(`${this.baseUrl}/reviews/users/${encodeURIComponent(username)}`, { params });
+  }
+
+  updateReview(reviewId: string, request: UpdateReviewRequest): Observable<ReviewResponse> {
+    return this.http.put<ReviewResponse>(`${this.baseUrl}/reviews/${reviewId}`, request);
+  }
+
+  deleteReview(reviewId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/reviews/${reviewId}`);
   }
 }
 

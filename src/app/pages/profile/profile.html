@@ -1,0 +1,145 @@
+<div class="profile-container">
+  <section class="profile-header">
+    <div class="avatar-large">{{ username() | slice:0:1 | uppercase }}</div>
+    <div class="profile-info">
+      <span class="badge">{{ isOwnProfile() ? 'Seu Diário Musical' : 'Perfil da Comunidade' }}</span>
+      <h1 class="profile-username">@{{ username() }}</h1>
+      <p class="profile-stats">{{ totalElements() }} {{ totalElements() === 1 ? 'avaliação publicada' : 'avaliações publicadas' }}</p>
+    </div>
+  </section>
+
+  @if (actionFeedback(); as feedback) {
+    <div class="feedback-msg" [class.error]="feedback.type === 'error'" [class.success]="feedback.type === 'success'">
+      {{ feedback.message }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Carregando histórico de avaliações...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <p>{{ errorMessage() }}</p>
+      <a routerLink="/" class="back-link">← Voltar para o início</a>
+    </div>
+  } @else if (reviews().length === 0) {
+    <div class="empty-state">
+      <span class="empty-icon">🎧</span>
+      <h3>Nenhuma avaliação por aqui ainda</h3>
+      <p>{{ isOwnProfile() ? 'Explore álbuns na página inicial e registre sua primeira review!' : 'Este usuário ainda não avaliou nenhum álbum.' }}</p>
+      <a routerLink="/" class="explore-btn">Explorar Álbuns</a>
+    </div>
+  } @else {
+    <div class="reviews-list">
+      @for (rev of reviews(); track rev.id) {
+        <div class="user-review-card">
+          <a [routerLink]="['/album', rev.spotifyAlbumId]" class="album-thumb">
+            <img
+              [src]="rev.coverUrl || 'https://via.placeholder.com/160x160/18181f/ffffff?text=Sem+Capa'"
+              [alt]="rev.albumName || rev.spotifyAlbumId"
+            />
+          </a>
+
+          <div class="review-body">
+            <div class="review-top">
+              <div>
+                <a [routerLink]="['/album', rev.spotifyAlbumId]" class="album-title-link">
+                  {{ rev.albumName || 'Álbum (' + rev.spotifyAlbumId + ')' }}
+                </a>
+                @if (rev.artistName) {
+                  <p class="album-artist">{{ rev.artistName }}</p>
+                }
+              </div>
+              <span class="review-date">{{ rev.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+
+            @if (editingReviewId() === rev.id) {
+              <div class="edit-form">
+                <div class="star-picker" (mouseleave)="editHoverRating.set(0)">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button
+                      type="button"
+                      class="star-btn"
+                      [class.active]="(editHoverRating() || editRating()) >= star"
+                      (mouseenter)="editHoverRating.set(star)"
+                      (click)="editRating.set(star)"
+                    >
+                      ★
+                    </button>
+                  }
+                  <span class="rating-label">{{ editRating() }}/5</span>
+                </div>
+
+                <textarea
+                  rows="3"
+                  [(ngModel)]="editComment"
+                  placeholder="Atualize seu comentário..."
+                ></textarea>
+
+                <div class="edit-actions">
+                  <button
+                    type="button"
+                    class="btn-save"
+                    [disabled]="isSavingEdit() || editRating() === 0"
+                    (click)="saveEdit(rev.id)"
+                  >
+                    {{ isSavingEdit() ? 'Salvando...' : 'Salvar' }}
+                  </button>
+                  <button type="button" class="btn-cancel" (click)="cancelEdit()">Cancelar</button>
+                </div>
+              </div>
+            } @else {
+              <div class="review-stars">
+                @for (s of [1, 2, 3, 4, 5]; track s) {
+                  <span class="star" [class.filled]="s <= rev.rating">★</span>
+                }
+              </div>
+
+              @if (rev.comment) {
+                <p class="review-comment">{{ rev.comment }}</p>
+              }
+
+              @if (isOwnProfile()) {
+                <div class="owner-actions">
+                  <button type="button" class="btn-action" (click)="startEdit(rev)">Editar</button>
+                  <button
+                    type="button"
+                    class="btn-action danger"
+                    [disabled]="deletingReviewId() === rev.id"
+                    (click)="deleteReview(rev.id)"
+                  >
+                    {{ deletingReviewId() === rev.id ? 'Excluindo...' : 'Excluir' }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="pagination">
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="isFirst()"
+          (click)="loadReviews(currentPage() - 1)"
+        >
+          ← Anterior
+        </button>
+        <span class="page-info">Página {{ currentPage() + 1 }} de {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="isLast()"
+          (click)="loadReviews(currentPage() + 1)"
+        >
+          Próxima →
+        </button>
+      </div>
+    }
+  }
+</div>
