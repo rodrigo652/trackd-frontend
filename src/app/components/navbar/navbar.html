@@ -8,6 +8,9 @@
     <div class="nav-actions">
       @if (authService.isAuthenticated()) {
         <div class="user-profile">
+          <a [routerLink]="['/profile', authService.currentUser()?.username]" class="btn btn-ghost">
+            Minhas Reviews
+          </a>
           <span class="user-greeting">Olá, <strong>{{ authService.currentUser()?.username }}</strong></span>
           <button (click)="logout()" class="btn btn-outline">Sair</button>
         </div>

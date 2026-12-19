@@ -125,7 +125,7 @@
                   <div class="rev-header">
                     <div class="user-avatar">{{ rev.username | slice:0:1 | uppercase }}</div>
                     <div class="rev-user-meta">
-                      <strong class="rev-username">{{ rev.username }}</strong>
+                      <a [routerLink]="['/profile', rev.username]" class="rev-username">{{ rev.username }}</a>
                       <span class="rev-date">{{ rev.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
                     </div>
                     <div class="rev-rating">
@@ -134,8 +134,60 @@
                       }
                     </div>
                   </div>
-                  @if (rev.comment) {
-                    <p class="rev-comment">{{ rev.comment }}</p>
+
+                  @if (editingReviewId() === rev.id) {
+                    <div class="edit-form">
+                      <div class="star-picker" (mouseleave)="editHoverRating.set(0)">
+                        <div class="stars">
+                          @for (star of [1, 2, 3, 4, 5]; track star) {
+                            <button
+                              type="button"
+                              class="star-btn"
+                              [class.active]="(editHoverRating() || editRating()) >= star"
+                              (mouseenter)="editHoverRating.set(star)"
+                              (click)="editRating.set(star)"
+                            >
+                              ★
+                            </button>
+                          }
+                        </div>
+                        <span class="selected-text">{{ editRating() }}/5</span>
+                      </div>
+
+                      <div class="input-group">
+                        <textarea rows="3" [(ngModel)]="editComment" name="editComment"></textarea>
+                      </div>
+
+                      <div class="owner-actions">
+                        <button
+                          type="button"
+                          class="submit-btn"
+                          [disabled]="isSavingEdit() || editRating() === 0"
+                          (click)="saveEdit(rev.id)"
+                        >
+                          {{ isSavingEdit() ? 'Salvando...' : 'Salvar' }}
+                        </button>
+                        <button type="button" class="btn-action" (click)="cancelEdit()">Cancelar</button>
+                      </div>
+                    </div>
+                  } @else {
+                    @if (rev.comment) {
+                      <p class="rev-comment">{{ rev.comment }}</p>
+                    }
+
+                    @if (authService.currentUser()?.username === rev.username) {
+                      <div class="owner-actions">
+                        <button type="button" class="btn-action" (click)="startEdit(rev)">Editar</button>
+                        <button
+                          type="button"
+                          class="btn-action danger"
+                          [disabled]="deletingReviewId() === rev.id"
+                          (click)="deleteReview(rev.id)"
+                        >
+                          {{ deletingReviewId() === rev.id ? 'Excluindo...' : 'Excluir' }}
+                        </button>
+                      </div>
+                    }
                   }
                 </div>
               }

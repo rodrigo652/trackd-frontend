@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, SlicePipe, UpperCasePipe } from '@angular/common';
 import { AlbumService } from '../../services/album.service';
 import { AuthService } from '../../services/auth.service';
-import { AlbumDetails, CreateReviewRequest } from '../../models/album.model';
+import { AlbumDetails, CreateReviewRequest, Review } from '../../models/album.model';
 
 @Component({
   selector: 'app-album-details',
@@ -29,6 +29,14 @@ export class AlbumDetailsComponent implements OnInit {
   reviewComment: string = '';
   readonly isSubmittingReview = signal<boolean>(false);
   readonly reviewFeedback = signal<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Edição / Exclusão inline de Review
+  readonly editingReviewId = signal<string | null>(null);
+  readonly editRating = signal<number>(0);
+  readonly editHoverRating = signal<number>(0);
+  editComment: string = '';
+  readonly isSavingEdit = signal<boolean>(false);
+  readonly deletingReviewId = signal<string | null>(null);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -106,5 +114,69 @@ export class AlbumDetailsComponent implements OnInit {
     const minutes = Math.floor(ms / 60000);
     const seconds = Math.floor((ms % 60000) / 1000);
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+  }
+
+  startEdit(rev: Review): void {
+    this.editingReviewId.set(rev.id);
+    this.editRating.set(rev.rating);
+    this.editHoverRating.set(0);
+    this.editComment = rev.comment || '';
+    this.reviewFeedback.set(null);
+  }
+
+  cancelEdit(): void {
+    this.editingReviewId.set(null);
+    this.editRating.set(0);
+    this.editHoverRating.set(0);
+    this.editComment = '';
+  }
+
+  saveEdit(reviewId: string): void {
+    if (this.editRating() < 1 || this.editRating() > 5) {
+      this.reviewFeedback.set({ type: 'error', message: 'Selecione uma nota entre 1 e 5 estrelas.' });
+      return;
+    }
+
+    this.isSavingEdit.set(true);
+    this.reviewFeedback.set(null);
+
+    this.albumService.updateReview(reviewId, {
+      rating: this.editRating(),
+      comment: this.editComment.trim()
+    }).subscribe({
+      next: () => {
+        this.isSavingEdit.set(false);
+        this.editingReviewId.set(null);
+        this.reviewFeedback.set({ type: 'success', message: 'Avaliação atualizada com sucesso!' });
+        this.loadAlbumDetails();
+      },
+      error: (err) => {
+        this.isSavingEdit.set(false);
+        this.reviewFeedback.set({
+          type: 'error',
+          message: err.error?.message || 'Não foi possível atualizar a avaliação.'
+        });
+      }
+    });
+  }
+
+  deleteReview(reviewId: string): void {
+    this.deletingReviewId.set(reviewId);
+    this.reviewFeedback.set(null);
+
+    this.albumService.deleteReview(reviewId).subscribe({
+      next: () => {
+        this.deletingReviewId.set(null);
+        this.reviewFeedback.set({ type: 'success', message: 'Avaliação removida com sucesso!' });
+        this.loadAlbumDetails();
+      },
+      error: (err) => {
+        this.deletingReviewId.set(null);
+        this.reviewFeedback.set({
+          type: 'error',
+          message: err.error?.message || 'Não foi possível remover a avaliação.'
+        });
+      }
+    });
   }
 }
