@@ -1,9 +1,27 @@
 <div class="profile-container">
   <section class="profile-header">
-    <div class="avatar-large">{{ username() | slice:0:1 | uppercase }}</div>
+    @if (profile()?.avatarUrl) {
+      <img [src]="profile()!.avatarUrl!" [alt]="username()" class="avatar-img" />
+    } @else {
+      <div class="avatar-large">{{ username() | slice:0:1 | uppercase }}</div>
+    }
+
     <div class="profile-info">
-      <span class="badge">{{ isOwnProfile() ? 'Seu Diário Musical' : 'Perfil da Comunidade' }}</span>
-      <h1 class="profile-username">@{{ username() }}</h1>
+      <div class="profile-top-row">
+        <div>
+          <span class="badge">{{ isOwnProfile() ? 'Seu Diário Musical' : 'Perfil da Comunidade' }}</span>
+          <h1 class="profile-username">@{{ username() }}</h1>
+        </div>
+        @if (isOwnProfile() && !isEditingProfile()) {
+          <button type="button" class="btn-edit-profile" (click)="openProfileEditor()">
+            Editar Perfil
+          </button>
+        }
+      </div>
+
+      @if (profile()?.bio) {
+        <p class="profile-bio">{{ profile()!.bio }}</p>
+      }
       <p class="profile-stats">{{ totalElements() }} {{ totalElements() === 1 ? 'avaliação publicada' : 'avaliações publicadas' }}</p>
     </div>
   </section>
@@ -12,6 +30,97 @@
     <div class="feedback-msg" [class.error]="feedback.type === 'error'" [class.success]="feedback.type === 'success'">
       {{ feedback.message }}
     </div>
+  }
+
+  @if (isEditingProfile()) {
+    <section class="profile-editor">
+      <h2 class="section-heading">Editar Perfil & Top 4 Álbuns Favoritos</h2>
+
+      <div class="editor-grid">
+        <div class="form-field">
+          <label>URL do Avatar</label>
+          <input type="url" [(ngModel)]="editAvatarUrl" placeholder="https://..." />
+        </div>
+
+        <div class="form-field">
+          <label>Bio ({{ editBio.length }}/240)</label>
+          <textarea rows="3" maxlength="240" [(ngModel)]="editBio" placeholder="Conte um pouco sobre seu gosto musical..."></textarea>
+        </div>
+      </div>
+
+      <div class="fav-editor">
+        <label>Top 4 Álbuns Favoritos ({{ editFavorites().length }}/4)</label>
+
+        @if (editFavorites().length > 0) {
+          <div class="selected-favs">
+            @for (fav of editFavorites(); track fav.spotifyAlbumId; let i = $index) {
+              <div class="selected-fav-card">
+                <img [src]="fav.coverImageUrl || 'https://via.placeholder.com/120'" [alt]="fav.albumName" />
+                <div class="fav-meta">
+                  <span class="fav-rank">#{{ i + 1 }}</span>
+                  <strong>{{ fav.albumName || fav.spotifyAlbumId }}</strong>
+                  <span>{{ fav.artistName }}</span>
+                </div>
+                <div class="fav-controls">
+                  <button type="button" (click)="moveFavorite(i, -1)" [disabled]="i === 0" title="Mover antes">←</button>
+                  <button type="button" (click)="moveFavorite(i, 1)" [disabled]="i === editFavorites().length - 1" title="Mover depois">→</button>
+                  <button type="button" class="remove" (click)="removeFavoriteAlbum(fav.spotifyAlbumId)" title="Remover">×</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <form class="fav-search-row" (ngSubmit)="searchFavoriteAlbums()">
+          <input type="text" [(ngModel)]="favSearchQuery" name="favSearch" placeholder="Buscar álbum no Spotify para adicionar aos favoritos..." />
+          <button type="submit" class="btn-save" [disabled]="isSearchingFavs()">
+            {{ isSearchingFavs() ? 'Buscando...' : 'Buscar' }}
+          </button>
+        </form>
+
+        @if (favSearchResults().length > 0) {
+          <div class="fav-results">
+            @for (alb of favSearchResults(); track alb.spotifyAlbumId) {
+              <button type="button" class="fav-result-item" (click)="addFavoriteAlbum(alb)">
+                <img [src]="alb.coverImageUrl || 'https://via.placeholder.com/60'" [alt]="alb.albumName" />
+                <div>
+                  <strong>{{ alb.albumName }}</strong>
+                  <span>{{ alb.artistName }}</span>
+                </div>
+                <span class="add-tag">+ Adicionar</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="editor-actions">
+        <button type="button" class="btn-save" [disabled]="isSavingProfile()" (click)="saveProfile()">
+          {{ isSavingProfile() ? 'Salvando...' : 'Salvar Perfil' }}
+        </button>
+        <button type="button" class="btn-cancel" (click)="cancelProfileEditor()">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  @if (profile()?.favoriteAlbums?.length) {
+    <section class="favorites-section">
+      <h2 class="section-heading">Top 4 Álbuns Favoritos</h2>
+      <div class="favorites-grid">
+        @for (fav of profile()!.favoriteAlbums; track fav.spotifyAlbumId; let i = $index) {
+          <a [routerLink]="['/album', fav.spotifyAlbumId]" class="favorite-card">
+            <div class="favorite-cover">
+              <img [src]="fav.coverImageUrl || 'https://via.placeholder.com/240x240/18181f/ffffff?text=Sem+Capa'" [alt]="fav.albumName || fav.spotifyAlbumId" />
+              <span class="rank-pill">#{{ i + 1 }}</span>
+            </div>
+            <strong class="favorite-title">{{ fav.albumName || fav.spotifyAlbumId }}</strong>
+            @if (fav.artistName) {
+              <span class="favorite-artist">{{ fav.artistName }}</span>
+            }
+          </a>
+        }
+      </div>
+    </section>
   }
 
   @if (isLoading()) {
@@ -32,6 +141,7 @@
       <a routerLink="/" class="explore-btn">Explorar Álbuns</a>
     </div>
   } @else {
+    <h2 class="section-heading">Avaliações Recentes</h2>
     <div class="reviews-list">
       @for (rev of reviews(); track rev.id) {
         <div class="user-review-card">

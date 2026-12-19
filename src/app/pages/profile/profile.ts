@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe, SlicePipe, UpperCasePipe } from '@angular/common';
 import { AlbumService } from '../../services/album.service';
 import { AuthService } from '../../services/auth.service';
-import { UserReview } from '../../models/album.model';
+import { UserService } from '../../services/user.service';
+import { AlbumSummary, UserReview } from '../../models/album.model';
+import { ExtendedUserProfile } from '../../models/user.model';
 
 @Component({
   selector: 'app-profile',
@@ -16,9 +18,11 @@ import { UserReview } from '../../models/album.model';
 export class ProfileComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private albumService = inject(AlbumService);
+  private userService = inject(UserService);
   readonly authService = inject(AuthService);
 
   readonly username = signal<string>('');
+  readonly profile = signal<ExtendedUserProfile | null>(null);
   readonly reviews = signal<UserReview[]>([]);
   readonly currentPage = signal<number>(0);
   readonly totalPages = signal<number>(0);
@@ -32,7 +36,17 @@ export class ProfileComponent implements OnInit {
     () => this.authService.currentUser()?.username === this.username()
   );
 
-  // Estado de edição inline
+  // Estado de edição do perfil (bio, avatar, Top 4 favoritos)
+  readonly isEditingProfile = signal<boolean>(false);
+  editBio: string = '';
+  editAvatarUrl: string = '';
+  readonly editFavorites = signal<AlbumSummary[]>([]);
+  favSearchQuery: string = '';
+  readonly favSearchResults = signal<AlbumSummary[]>([]);
+  readonly isSearchingFavs = signal<boolean>(false);
+  readonly isSavingProfile = signal<boolean>(false);
+
+  // Estado de edição inline de review
   readonly editingReviewId = signal<string | null>(null);
   readonly editRating = signal<number>(0);
   readonly editHoverRating = signal<number>(0);
@@ -46,7 +60,20 @@ export class ProfileComponent implements OnInit {
       const user = params.get('username');
       if (user) {
         this.username.set(user);
+        this.isEditingProfile.set(false);
+        this.loadProfile();
         this.loadReviews(0);
+      }
+    });
+  }
+
+  loadProfile(): void {
+    this.userService.getPublicProfile(this.username()).subscribe({
+      next: (data) => {
+        this.profile.set(data);
+      },
+      error: () => {
+        // O erro de usuário inexistente já é tratado no loadReviews se necessário
       }
     });
   }
@@ -68,6 +95,94 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         this.errorMessage.set(err.error?.message || 'Não foi possível carregar as avaliações deste usuário.');
         this.isLoading.set(false);
+      }
+    });
+  }
+
+  openProfileEditor(): void {
+    const p = this.profile();
+    this.editBio = p?.bio || '';
+    this.editAvatarUrl = p?.avatarUrl || '';
+    this.editFavorites.set(p?.favoriteAlbums ? [...p.favoriteAlbums] : []);
+    this.favSearchQuery = '';
+    this.favSearchResults.set([]);
+    this.actionFeedback.set(null);
+    this.isEditingProfile.set(true);
+  }
+
+  cancelProfileEditor(): void {
+    this.isEditingProfile.set(false);
+    this.favSearchResults.set([]);
+  }
+
+  searchFavoriteAlbums(): void {
+    const q = this.favSearchQuery.trim();
+    if (!q) return;
+
+    this.isSearchingFavs.set(true);
+    this.albumService.searchAlbums(q, 8).subscribe({
+      next: (results) => {
+        this.favSearchResults.set(results);
+        this.isSearchingFavs.set(false);
+      },
+      error: () => {
+        this.isSearchingFavs.set(false);
+      }
+    });
+  }
+
+  addFavoriteAlbum(album: AlbumSummary): void {
+    const current = this.editFavorites();
+    if (current.some(a => a.spotifyAlbumId === album.spotifyAlbumId)) {
+      return;
+    }
+    if (current.length >= 4) {
+      this.actionFeedback.set({ type: 'error', message: 'Você pode selecionar no máximo 4 álbuns favoritos.' });
+      return;
+    }
+    this.editFavorites.set([...current, album]);
+  }
+
+  removeFavoriteAlbum(spotifyAlbumId: string): void {
+    this.editFavorites.set(
+      this.editFavorites().filter(a => a.spotifyAlbumId !== spotifyAlbumId)
+    );
+  }
+
+  moveFavorite(index: number, direction: -1 | 1): void {
+    const list = [...this.editFavorites()];
+    const target = index + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    this.editFavorites.set(list);
+  }
+
+  saveProfile(): void {
+    if (this.editBio.length > 240) {
+      this.actionFeedback.set({ type: 'error', message: 'A bio deve ter no máximo 240 caracteres.' });
+      return;
+    }
+
+    this.isSavingProfile.set(true);
+    this.actionFeedback.set(null);
+
+    this.userService.updateMyProfile({
+      bio: this.editBio,
+      avatarUrl: this.editAvatarUrl,
+      favoriteAlbumIds: this.editFavorites().map(a => a.spotifyAlbumId)
+    }).subscribe({
+      next: (updated) => {
+        this.profile.set(updated);
+        this.isSavingProfile.set(false);
+        this.isEditingProfile.set(false);
+        this.actionFeedback.set({ type: 'success', message: 'Perfil atualizado com sucesso!' });
+      },
+      error: (err) => {
+        this.isSavingProfile.set(false);
+        this.actionFeedback.set({
+          type: 'error',
+          message: err.error?.message || 'Não foi possível atualizar o perfil.'
+        });
       }
     });
   }

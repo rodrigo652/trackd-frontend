@@ -1,3 +1,5 @@
+import { AlbumSummary } from './album.model';
+
 export interface AuthResponse {
   token: string;
   type: string;
@@ -21,5 +23,21 @@ export interface UserProfile {
   id: string;
   username: string;
   email: string;
+}
+
+export interface ExtendedUserProfile {
+  id: string;
+  username: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  favoriteAlbumIds: string[];
+  favoriteAlbums: AlbumSummary[];
+  createdAt: string;
+}
+
+export interface UpdateUserProfileRequest {
+  bio?: string | null;
+  avatarUrl?: string | null;
+  favoriteAlbumIds?: string[];
 }
 
